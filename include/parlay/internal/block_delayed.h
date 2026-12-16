@@ -186,16 +186,16 @@ auto zip_with(Seq1 const &S1, Seq2 const &S2, F const &f) {
 template <typename IDS, typename F>
 void apply(block_delayed_sequence<IDS> const &A, F const &f) {
   auto I = A.sub_ranges;
-  parlay::parallel_for(0, I.size(), [&] (size_t i) {
-    stream_delayed::apply(I[i], f);}, 1);
+  parlay::parallel_for<1>(0, I.size(), [&] (size_t i) {
+    stream_delayed::apply(I[i], f);});
 }
 
 template <typename Seq1, typename Seq2, typename F>
 void zip_apply(Seq1 const &s1, Seq2 const &s2, F const &f) {
   auto iters1 = make_iterators(s1);
   auto iters2 = make_iterators(s2);
-  parlay::parallel_for(0, iters1.size(), [&] (size_t i) {
-    stream_delayed::zip_apply(iters1[i], iters2[i], f);}, 1);
+  parlay::parallel_for<1>(0, iters1.size(), [&] (size_t i) {
+    stream_delayed::zip_apply(iters1[i], iters2[i], f);});
 }
 
 template <typename IDS, typename F>
@@ -272,10 +272,10 @@ auto filter_map(Seq A, F const &f, G const &g) {
     return x.size();});
   auto [r, total]  = internal::scan(sizes, parlay::plus<size_t>());
   parlay::sequence<T> out = parlay::sequence<T>::uninitialized(total);
-  parlay::parallel_for(0, num_blocks, [&, ri = r.begin(), oi = out.begin()] (size_t i) {
+  parlay::parallel_for<1>(0, num_blocks, [&, ri = r.begin(), oi = out.begin()] (size_t i) {
     for (size_t j = 0; j < sizes[i]; j++)
       oi[ri[i]+j] = seqs[i][j];
-  }, 1);
+  });
   t.next("parallel for");
   return out;
 }

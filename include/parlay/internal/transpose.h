@@ -210,7 +210,7 @@ sequence<size_t> transpose_buckets(InIterator From, OutIterator To,
           assign_dispatch(To[d_offset++], From[s_offset++], assignment_tag());
       }
     };
-    parallel_for(0, num_blocks, f, 1);
+    parallel_for<1>(0, num_blocks, f);
   } else {  // for larger input do cache efficient transpose
     dest_offsets = sequence<s_size_t>::uninitialized(m);
     transpose<uninitialized_copy_tag, decltype(counts.begin()), decltype(dest_offsets.begin())>

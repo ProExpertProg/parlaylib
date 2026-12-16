@@ -34,8 +34,11 @@ inline size_t worker_id();
 //    f should map size_t to void.
 //    granularity is the number of iterations to run sequentially
 //      if 0 (default) then the scheduler will decide
+//    Grain (template argument, default 0): the granularity as a compile-time
+//      constant, parallel_for<Grain>(...); if nonzero it is used instead of
+//      granularity (the OpenCilk plugin can then give it to the compiler)
 //    conservative uses a safer scheduler
-template <typename F>
+template <long Grain = 0, typename F>
 inline void parallel_for(size_t start, size_t end, F&& f, long granularity = 0,
                          bool conservative = false);
 
@@ -188,9 +191,11 @@ inline size_t worker_id() {
   return internal::get_current_scheduler().worker_id();
 }
 
-template <typename F>
+template <long Grain, typename F>
 inline void parallel_for(size_t start, size_t end, F&& f, long granularity, bool conservative) {
   static_assert(std::is_invocable_v<F&, size_t>);
+  static_assert(Grain >= 0);
+  if constexpr (Grain != 0) granularity = Grain;
 
   if (start + 1 == end) {
     f(start);

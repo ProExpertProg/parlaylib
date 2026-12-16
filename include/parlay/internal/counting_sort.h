@@ -147,14 +147,13 @@ std::pair<sequence<size_t>, bool> count_sort_(slice<InIterator, InIterator> In,
   auto counts = sequence<s_size_t>::uninitialized(m);
 
   // sort each block
-  parallel_for(0, num_blocks,
+  parallel_for<1>(0, num_blocks,
                [&](size_t i) {
                  size_t start = (std::min)(i * block_size, n);
                  size_t end = (std::min)(start + block_size, n);
                  seq_count_(In.cut(start, end), make_slice(Keys).cut(start, end),
                             counts.begin() + i * num_buckets, num_buckets);
-               },
-               1, is_nested);
+               }, 0, is_nested);
 
   auto bucket_offsets = sequence<size_t>::uninitialized(num_buckets + 1);
   parallel_for(0, num_buckets,
@@ -189,15 +188,14 @@ std::pair<sequence<size_t>, bool> count_sort_(slice<InIterator, InIterator> In,
                },
                1 + 1024 / num_blocks);
   
-  parallel_for(0, num_blocks,
+  parallel_for<1>(0, num_blocks,
                [&](size_t i) {
                  size_t start = (std::min)(i * block_size, n);
                  size_t end = (std::min)(start + block_size, n);
                  seq_write_<assignment_tag>(In.cut(start, end), Keys.cut(start, end),
 					    dest_offsets.begin() + i * num_buckets,
 					    num_buckets);
-               },
-               1, is_nested);
+               }, 0, is_nested);
 
   return std::make_pair(std::move(bucket_offsets), false);
 }
@@ -238,14 +236,13 @@ auto group_by_small_int(slice<InIterator, InIterator> In,
   auto counts = sequence<s_size_t>::uninitialized(m);
 
   // sort each block
-  parallel_for(0, num_blocks,
+  parallel_for<1>(0, num_blocks,
                [&](size_t i) {
                  size_t start = (std::min)(i * block_size, n);
                  size_t end = (std::min)(start + block_size, n);
                  seq_count_(In.cut(start, end), make_slice(Keys).cut(start, end),
                             counts.begin() + i * num_buckets, num_buckets);
-               },
-               1);
+               });
 
   auto total_counts = sequence<size_t>::uninitialized(num_buckets);
   parallel_for(0, num_buckets, [&](size_t i) {
@@ -267,13 +264,13 @@ auto group_by_small_int(slice<InIterator, InIterator> In,
     }
   }, 1 + 1024 / num_blocks);
 
-  parallel_for(0, num_blocks, [&] (size_t i) {
+  parallel_for<1>(0, num_blocks, [&] (size_t i) {
     size_t start = (std::min)(i * block_size, n);
     size_t end = (std::min)(start + block_size, n);
     seq_write_<uninitialized_copy_tag>(In.cut(start, end), Keys.cut(start, end),
          dest_offsets.begin() + i * num_buckets,
          num_buckets);
-  }, 1);
+  });
 
   return results;
 }

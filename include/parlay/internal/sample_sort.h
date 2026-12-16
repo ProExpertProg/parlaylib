@@ -186,7 +186,7 @@ void sample_sort_inplace_(slice<InIterator, InIterator> In,
                           num_blocks, num_buckets);
 
     // sort within each bucket
-    parallel_for(0, num_buckets, [&](size_t i) {
+    parallel_for<1>(0, num_buckets, [&](size_t i) {
       size_t start = bucket_offsets[i];
       size_t end = bucket_offsets[i + 1];
       // This could be optimized by not sorting a bucket if its two adjacent
@@ -195,7 +195,7 @@ void sample_sort_inplace_(slice<InIterator, InIterator> In,
       // since we just merged them in. We could chose to precompute flags
       // indicating which adjacent pivots are equal, but is it worth it?
       seq_sort_inplace(Out.cut(start, end), less, false);
-     }, 1);
+     });
   }
 }
 
@@ -261,7 +261,7 @@ void sample_sort_(slice<InIterator, InIterator> In,
                                                       num_blocks, num_buckets);
 
     // sort within each bucket
-    parallel_for(0, num_buckets, [&](size_t i) {
+    parallel_for<1>(0, num_buckets, [&](size_t i) {
       size_t start = bucket_offsets[i];
       size_t end = bucket_offsets[i + 1];
 
@@ -269,7 +269,7 @@ void sample_sort_(slice<InIterator, InIterator> In,
       if (i == 0 || i == num_buckets - 1 || less(pivots[i - 1], pivots[i])) {
         seq_sort_inplace(Out.cut(start, end), less, stable);
       }
-    }, 1);
+    });
   }
 }
 

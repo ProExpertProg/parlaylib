@@ -29,8 +29,9 @@ inline size_t worker_id() {
 }
 
 
-template <typename F>
+template <long Grain, typename F>
 inline void parallel_for(size_t start, size_t end, F&& f, long granularity, bool) {
+  if constexpr (Grain != 0) granularity = Grain;
   static_assert(std::is_invocable_v<F&, size_t>);
 
   if (end == start + 1) {

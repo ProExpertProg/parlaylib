@@ -130,7 +130,7 @@ void random_shuffle_(slice<InIterator, InIterator> In,
     size_t end = bucket_offsets[i+1];
     seq_random_shuffle_(make_slice(Out).cut(start,end), r.fork(i));
   };
-  parallel_for(0, num_buckets, bucket_f, 1);
+  parallel_for<1>(0, num_buckets, bucket_f);
 }
 
 }  // namespace internal

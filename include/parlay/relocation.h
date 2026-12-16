@@ -90,26 +90,26 @@ inline void uninitialized_relocate_n_a(It1 to, It2 from, size_t n, Alloc& alloc)
   if constexpr (trivially_relocatable && contiguous && trivial_alloc) {
     constexpr size_t chunk_size = 1024 * sizeof(size_t) / sizeof(T);
     const size_t n_chunks = (n + chunk_size - 1) / chunk_size;
-    parallel_for(0, n_chunks, [&](size_t i) {
+    parallel_for<1>(0, n_chunks, [&](size_t i) {
       size_t n_objects = (std::min)(chunk_size, n - i * chunk_size);
       size_t n_bytes = sizeof(T) * n_objects;
       void* src = static_cast<void*>(std::addressof(*(from + i * chunk_size)));
       void* dest = static_cast<void*>(std::addressof(*(to + i * chunk_size)));
       std::memcpy(dest, src, n_bytes);
-    }, 1);
+    });
   // The next best thing -- If the objects are trivially relocatable and the allocator
   // has no special behaviour, so long as the iterators are random access, we can still
   // relocate everything in parallel, just not by memcpying multiple objects at a time
   } else if constexpr (trivially_relocatable && random_access && trivial_alloc) {
     constexpr size_t chunk_size = 1024 * sizeof(size_t) / sizeof(T);
     const size_t n_chunks = (n + chunk_size - 1) / chunk_size;
-    parallel_for(0, n_chunks, [&](size_t i) {
+    parallel_for<1>(0, n_chunks, [&](size_t i) {
       for (size_t j = 0; j < chunk_size && (j + i *chunk_size < n); j++) {
         void* src = static_cast<void*>(std::addressof(from[j + i * chunk_size]));
         void* dest = static_cast<void*>(std::addressof(to[j + i * chunk_size]));
         std::memcpy(dest, src, sizeof(T));
       }
-    }, 1);
+    });
   }
   // The iterators are not random access, but we can still relocate, just not in parallel
   else if constexpr (trivially_relocatable && trivial_alloc) {

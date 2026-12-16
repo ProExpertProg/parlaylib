@@ -320,7 +320,7 @@ auto collect_reduce_sparse_(Slice A, Helper const &helper) {
     if (i < heavy_cutoff) {
       auto a = sequence(1,helper.reduce(block));
       if constexpr (!std::is_trivially_destructible_v<in_type>)
-        parallel_for(0, block.size(), [&] (size_t i) {block[i].~in_type();}, 1000);
+        parallel_for<1000>(0, block.size(), [&] (size_t i) {block[i].~in_type();});
       return a;
     } else return seq_collect_reduce_sparse<uninitialized_relocate_tag>(block, helper);
   }, 1);

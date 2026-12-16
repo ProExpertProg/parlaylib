@@ -232,8 +232,8 @@ void p_quicksort_(slice<InIterator, InIterator> In,
   if (n < (size_t)cut_size) {
     quicksort(In.begin(), n, f);
     if (!inplace)
-      parallel_for(0, n, [&] (size_t i) {
-         assign_dispatch(Out[i], In[i], assignment_tag()); }, 2000);
+      parallel_for<2000>(0, n, [&] (size_t i) {
+         assign_dispatch(Out[i], In[i], assignment_tag()); });
   } else {
     size_t l, m;
     bool mid_eq;
@@ -248,7 +248,7 @@ void p_quicksort_(slice<InIterator, InIterator> In,
             p_quicksort_<assignment_tag>(Out.cut(l, m), In.cut(l, m), f, !inplace,
                          cut_size);
           else if (inplace)
-            parallel_for(l, m, copy_in, 2000);
+            parallel_for<2000>(l, m, copy_in);
         },
         [&]() {
           p_quicksort_<assignment_tag>(Out.cut(m, n), In.cut(m, n), f, !inplace, cut_size);

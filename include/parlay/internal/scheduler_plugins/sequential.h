@@ -19,7 +19,7 @@ inline void set_num_workers(int) { }
 #pragma warning(disable: 4267) // conversion from 'size_t' to *, possible loss of data
 #endif
 
-template <class F>
+template <long, class F>
 inline void parallel_for(size_t start, size_t end, F&& f, long, bool) {
   for (size_t i=start; i<end; i++) {
     f(i);

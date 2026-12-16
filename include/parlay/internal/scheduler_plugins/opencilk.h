@@ -39,7 +39,9 @@ inline void par_do(Lf&& left, Rf&& right, bool) {
 //   (default, neither macro) every parallel_for is a cilk_for; the caller's granularity is ignored, so the runtime
 //       grainsize (CILK_GRAINSIZE) and the compile-time coarsening factor apply to all loops. This is 4567737 exactly.
 //
-//   PARLAY_CILK_PASS_GRAIN  granularity 0: a plain cilk_for (as above: the compiler may coarsen it, the runtime picks
+//   PARLAY_CILK_PASS_GRAIN  compile-time granularity parallel_for<Grain>(...), Grain != 0: a cilk_for with
+//       '#pragma cilk grainsize(Grain)' (the compiler's strip-mining / grainsize). Otherwise the run-time
+//       granularity: 0: a plain cilk_for (as above: the compiler may coarsen it, the runtime picks
 //       the grainsize). granularity g > 0: g goes to the runtime as the loop's grainsize, by calling the cilk_for ABI
 //       entry point __cilkrts_cilk_for_64 directly, the call the compiler emits for a cilk_for (a cilk_for cannot
 //       take a run-time grainsize: '#pragma cilk grainsize(g)' and '= g' need an integral constant expression, checked
@@ -70,10 +72,19 @@ void cilk_for_pass_body(void* data, uint64_t lo, uint64_t hi) {
 }
 }  // namespace internal
 
-template <typename F>
+template <long Grain, typename F>
 inline void parallel_for(size_t start, size_t end, F&& f, long granularity, bool) {
   static_assert(std::is_invocable_v<F&, size_t>);
-  if (granularity == 0) {
+  static_assert(Grain >= 0);
+  if constexpr (Grain == 1) {
+    // a literal: clang's template instantiation turns '#pragma cilk grainsize(Grain)' with Grain = 0 or 1 into
+    // 'unroll disable' (TreeTransform of LoopHintAttr, SemaTemplateInstantiate.cpp), dropping the grainsize
+    #pragma cilk grainsize(1)
+    cilk_for (size_t i=start; i<end; i++) f(i);
+  } else if constexpr (Grain != 0) {
+    #pragma cilk grainsize(Grain)
+    cilk_for (size_t i=start; i<end; i++) f(i);
+  } else if (granularity == 0) {
     cilk_for (size_t i=start; i<end; i++) f(i);
   } else if (end <= start) {
     return;
@@ -120,9 +131,10 @@ void cilk_parlay_parfor_(size_t start, size_t end, F& f, size_t granularity) {  
 }
 }  // namespace internal
 
-template <typename F>
+template <long Grain, typename F>
 inline void parallel_for(size_t start, size_t end, F&& f, long granularity, bool) {   // parallel.h parallel_for
   static_assert(std::is_invocable_v<F&, size_t>);
+  if constexpr (Grain != 0) granularity = Grain;
   if (start + 1 == end) {
     f(start);
   } else if ((end - start) <= static_cast<size_t>(granularity)) {
@@ -139,7 +151,7 @@ inline void parallel_for(size_t start, size_t end, F&& f, long granularity, bool
 }
 
 #else
-template <typename F>
+template <long, typename F>
 inline void parallel_for(size_t start, size_t end, F&& f, long, bool) {
   static_assert(std::is_invocable_v<F&, size_t>);
   cilk_for (size_t i=start; i<end; i++) f(i);

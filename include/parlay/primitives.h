@@ -995,9 +995,9 @@ auto flatten(R&& r) {
     auto dit = std::begin(res)+offsets[i];
     auto&& inner = it[i];
     auto sit = std::begin(inner);
-    parallel_for(0, parlay::size(inner), [=] (size_t j) {
+    parallel_for<1000>(0, parlay::size(inner), [=] (size_t j) {
       assign_uninitialized(*(dit+j), *(sit+j));
-    }, 1000);
+    });
   });
   return res;
 }

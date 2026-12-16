@@ -24,8 +24,9 @@ inline void par_do(Lf&& left, Rf&& right, bool) {
   cilk_sync;
 }
 
-template <typename F>
+template <long Grain, typename F>
 inline void parallel_for(size_t start, size_t end, F&& f, long granularity, bool) {
+  if constexpr (Grain != 0) granularity = Grain;
   static_assert(std::is_invocable_v< F&, size_t>);
   if (granularity == 0)
     cilk_for (size_t i=start; i<end; i++) f(i);

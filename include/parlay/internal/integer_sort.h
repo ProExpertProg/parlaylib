@@ -283,7 +283,7 @@ sequence<size_t> integer_sort_r(slice<InIterator, InIterator> In,
     if (return_offsets) inner_offsets[num_buckets] = n;
 
     // recursively sort each bucket
-    parallel_for(
+    parallel_for<1>(
         0, num_outer_buckets,
         [&](size_t i) {
           size_t start = offsets[i];
@@ -303,8 +303,7 @@ sequence<size_t> integer_sort_r(slice<InIterator, InIterator> In,
             for (size_t j = 0; j < m; j++)
               inner_offsets[bstart + j] = offsets[i] + r[j];
           }
-        },
-        1);
+        });
     return inner_offsets;
   }
 }
