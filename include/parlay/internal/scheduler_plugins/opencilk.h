@@ -70,6 +70,12 @@ void cilk_for_pass_body(void* data, uint64_t lo, uint64_t hi) {
   auto* c = static_cast<cilk_for_pass_ctx<F>*>(data);
   for (uint64_t i = lo; i < hi; i++) (*c->f)(c->start + i);
 }
+// the cilk_for ABI call the compiler emits for a cilk_for, with grainsize g (end > start)
+template <typename F>
+inline void cilk_for_runtime(size_t start, size_t end, F& f, unsigned int g) {
+  cilk_for_pass_ctx<F> ctx{start, &f};
+  __cilkrts_cilk_for_64(&cilk_for_pass_body<F>, &ctx, end - start, g);
+}
 }  // namespace internal
 
 template <long Grain, typename F>
@@ -77,10 +83,12 @@ inline void parallel_for(size_t start, size_t end, F&& f, long granularity, bool
   static_assert(std::is_invocable_v<F&, size_t>);
   static_assert(Grain >= 0);
   if constexpr (Grain == 1) {
-    // a literal: clang's template instantiation turns '#pragma cilk grainsize(Grain)' with Grain = 0 or 1 into
-    // 'unroll disable' (TreeTransform of LoopHintAttr, SemaTemplateInstantiate.cpp), dropping the grainsize
-    #pragma cilk grainsize(1)
-    cilk_for (size_t i=start; i<end; i++) f(i);
+    // Not '#pragma cilk grainsize(Grain)': clang's template instantiation turns a loop hint with value 0 or 1 into
+    // 'unroll disable' (TreeTransform of LoopHintAttr, SemaTemplateInstantiate.cpp), dropping the grainsize. And
+    // not a literal '#pragma cilk grainsize(1)' cilk_for either: with -cilk-use-runtime-cilkfor that miscompiles
+    // sliced_for (segfault in parlay::tokens, both runtimes). Grainsize 1 means no strip-mining and a runtime
+    // grain of 1, which is this call.
+    if (end > start) internal::cilk_for_runtime(start, end, f, 1u);
   } else if constexpr (Grain != 0) {
     #pragma cilk grainsize(Grain)
     cilk_for (size_t i=start; i<end; i++) f(i);
@@ -91,10 +99,8 @@ inline void parallel_for(size_t start, size_t end, F&& f, long granularity, bool
   } else if ((end - start) <= static_cast<size_t>(granularity)) {
     for (size_t i=start; i < end; i++) f(i);
   } else {
-    using Fn = std::remove_reference_t<F>;
-    internal::cilk_for_pass_ctx<Fn> ctx{start, &f};
-    unsigned int g = static_cast<unsigned int>(std::min<unsigned long>(granularity, 0xffffffffUL));
-    __cilkrts_cilk_for_64(&internal::cilk_for_pass_body<Fn>, &ctx, end - start, g);
+    internal::cilk_for_runtime(start, end, f,
+                               static_cast<unsigned int>(std::min<unsigned long>(granularity, 0xffffffffUL)));
   }
 }
 
