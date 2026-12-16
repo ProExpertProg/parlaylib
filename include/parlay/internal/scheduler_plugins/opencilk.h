@@ -51,6 +51,10 @@ inline void par_do(Lf&& left, Rf&& right, bool) {
 //       batch takes >= 1 us, at least n / (128 P) iterations), then a divide-and-conquer recursion split at 9/16 with
 //       par_do = cilk_spawn, serial below the granularity. No cilk_for.
 
+#ifndef PARLAY_CILK_PARLAY_FOR
+#define PARLAY_CILK_PARLAY_FOR 1   // this branch's mode, always on
+#endif
+
 #if defined(PARLAY_CILK_PASS_GRAIN) && defined(PARLAY_CILK_PARLAY_FOR)
 #error "PARLAY_CILK_PASS_GRAIN and PARLAY_CILK_PARLAY_FOR are exclusive"
 #endif
